@@ -1,7 +1,6 @@
 
 import os
 import requests
-from datetime import datetime, timezone
 
 URL = "https://reservapasajes.cnrt.gob.ar/web/ingresar"
 
@@ -15,53 +14,36 @@ def avisar(mensaje):
         API,
         data={"chat_id": CHAT_ID, "text": mensaje},
         timeout=15
-    )
+    ).raise_for_status()
 
 def comprobar():
     try:
-        respuesta = requests.get(
+        r = requests.get(
             URL,
-            timeout=20,
+            timeout=25,
+            allow_redirects=True,
             headers={"User-Agent": "Mozilla/5.0"}
         )
-
-        disponible = (
-            respuesta.status_code == 200
-            and len(respuesta.text) > 500
-        )
-
-        return disponible, respuesta.status_code
-
+        return r.status_code == 200 and len(r.content) > 500
     except requests.RequestException:
-        return False, "ERROR DE CONEXION"
+        return False
 
 def main():
-    disponible, estado = comprobar()
+    disponible = comprobar()
 
-    anterior = None
+    anterior = os.environ.get("GITHUB_PREVIOUS_STATE", "")
 
-    if os.path.exists("estado.txt"):
-        with open("estado.txt", "r") as archivo:
-            anterior = archivo.read().strip()
+    if disponible and anterior != "disponible":
+        avisar(
+            "🟢 ¡CNRT VOLVIO A RESPONDER!\n\n"
+            "Ingresá ahora para intentar sacar tu pasaje:\n"
+            + URL
+        )
 
-    actual = "disponible" if disponible else "caida"
+    elif not disponible and anterior == "disponible":
+        avisar("🔴 CNRT dejó de responder.")
 
-    if actual != anterior:
-        if disponible:
-            avisar(
-                "🟢 ¡ATENCION! La página de reservas CNRT "
-                "volvió a responder. Entrá ahora:\n" + URL
-            )
-        else:
-            avisar(
-                "🔴 La página de reservas CNRT no está "
-                "respondiendo correctamente."
-            )
-
-        with open("estado.txt", "w") as archivo:
-            archivo.write(actual)
-
-    print(datetime.now(timezone.utc), estado, actual)
+    print("Estado CNRT:", "DISPONIBLE" if disponible else "NO DISPONIBLE")
 
 if __name__ == "__main__":
     main()
