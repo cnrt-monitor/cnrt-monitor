@@ -1,4 +1,3 @@
-
 name: Monitor CNRT
 
 on:
@@ -23,6 +22,6 @@ jobs:
 
       - name: Comprobar CNRT
         env:
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_TOKEN: ${{ secrets.TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.CHATID }}
         run: python monitor.py
